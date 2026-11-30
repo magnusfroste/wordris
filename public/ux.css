@@ -48,8 +48,8 @@ svg {
 /* ---- 3. Träffyta: 44×44 px på allt man trycker på ---------------------- */
 button,
 [role="button"] {
-  min-height: var(--ux-tap);
-  min-width: var(--ux-tap);
+  min-height: var(--ux-tap) !important;
+  min-width: var(--ux-tap) !important;
 }
 nav a,
 footer a {
