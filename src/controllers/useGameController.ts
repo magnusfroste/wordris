@@ -16,6 +16,8 @@ import { SPEED_LEVELS, SpeedLevel } from "@/constants/gameConstants";
 import { report } from "@/lib/skolappar";
 
 const FAST_FALL_SPEED = 100;
+// A whole game is one round; its result is the share of this many words the child completed.
+const ROUND_GOAL_WORDS = 3;
 
 export function useGameController() {
   const { toast } = useToast();
@@ -99,20 +101,21 @@ export function useGameController() {
         case 'burned':
           showToastAndSpeak("Oj, elden! 🔥", `Bokstaven ${result.letter} brann upp.`);
           break;
-        case 'gameover':
-          // The word was not finished: the result is how much of it was in place.
-          report("round_done", Math.round((currentState.matchedLetters.length / currentState.currentWord.length) * 100));
+        case 'gameover': {
+          // A round is a whole game, from start to "Spelet är slut". The result is how far the
+          // child got towards ROUND_GOAL_WORDS words, the letters in place of the last word included.
+          const words = currentState.wordsCompleted + currentState.matchedLetters.length / currentState.currentWord.length;
+          report("round_done", Math.min(100, Math.round((words / ROUND_GOAL_WORDS) * 100)));
           showToastAndSpeak("Spelet är slut", "För många bokstäver brann upp. Tryck på Spela igen!");
           break;
+        }
         case 'matched':
           // Optional: sound for match
           break;
         case 'completed':
-          report("round_done", 100);
           showToastAndSpeak("Grattis! 🎉", "Du klarade ordet! Ett nytt ord kommer snart.");
           if (newRoundTimeoutRef.current) clearTimeout(newRoundTimeoutRef.current);
           newRoundTimeoutRef.current = setTimeout(() => {
-            report("round_start");
             setGameState(current => startNewRound(current));
           }, 2000);
           break;
@@ -228,7 +231,7 @@ export function useGameController() {
     if (newRoundTimeoutRef.current) clearTimeout(newRoundTimeoutRef.current);
   }, []);
 
-  // The first word starts as soon as the game is shown.
+  // The first game starts as soon as the game is shown.
   useEffect(() => {
     report("round_start");
   }, []);
