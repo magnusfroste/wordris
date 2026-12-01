@@ -38,7 +38,7 @@ const Index = () => {
   }, [showHint]);
 
   return (
-    <main className="min-h-dvh bg-background flex flex-col items-center justify-center px-2 py-4 sm:p-4">
+    <main className="min-h-dvh bg-background flex flex-col items-center justify-center px-2 pt-24 pb-4 sm:p-4">
       <div className="flex items-center justify-center w-full gap-2 mb-4 sm:mb-8">
         <h1 className="text-4xl font-bold text-primary">Wordris</h1>
         <Popover>
