@@ -31,7 +31,17 @@ export function useGameController() {
   const isFastFallingRef = useRef(false);
   const newRoundTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isPaused, setIsPaused] = useState(false);
-  const isRunning = !isPaused && !gameState.isGameOver;
+  // Nothing falls behind the start screen: the game waits until the child presses Spela
+  const [waitingForStart, setWaitingForStart] = useState(
+    () => typeof document !== 'undefined' && !!document.getElementById('startskarm'),
+  );
+  useEffect(() => {
+    if (!waitingForStart) return;
+    const start = () => setWaitingForStart(false);
+    document.addEventListener('startskarm:spela', start);
+    return () => document.removeEventListener('startskarm:spela', start);
+  }, [waitingForStart]);
+  const isRunning = !waitingForStart && !isPaused && !gameState.isGameOver;
   const isRunningRef = useRef(isRunning);
   isRunningRef.current = isRunning;
   
