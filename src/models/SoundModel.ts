@@ -41,8 +41,17 @@ class SoundModel {
     }
   }
 
+  // Kö: en rad som hörs klipps aldrig av. Sägs något medan en rad hörs (eller
+  // hämtas) väntar det tills raden är slut. Högst 2 rader väntar – den äldsta som
+  // väntar faller bort – och samma text köas aldrig två gånger i rad.
+  // stop() (ljud av, ny omgång) stoppar och tömmer kön.
+  private queue: string[] = [];
+  private current: string | null = null;
+
   stop(): void {
     this.turn += 1;
+    this.queue = [];
+    this.current = null;
     this.release();
   }
 
@@ -51,8 +60,26 @@ class SoundModel {
     const line = (text || '').trim();
     if (!line) return;
 
-    this.stop();
+    if (this.current !== null) {
+      const last = this.queue.length ? this.queue[this.queue.length - 1] : this.current;
+      if (last !== line) {
+        this.queue.push(line);
+        if (this.queue.length > 2) this.queue.shift();
+      }
+      return;
+    }
+    this.play(line);
+  }
+
+  private next(): void {
+    this.current = null;
+    const line = this.queue.shift();
+    if (line !== undefined && this.enabled) this.play(line);
+  }
+
+  private play(line: string): void {
     const mine = ++this.turn;
+    this.current = line;
 
     fetch(TAL_URL, {
       method: 'POST',
@@ -66,7 +93,9 @@ class SoundModel {
         const audio = new Audio(this.url);
         this.audio = audio;
         const done = () => {
-          if (mine === this.turn) this.release();
+          if (mine !== this.turn) return;
+          this.release();
+          this.next();
         };
         audio.onended = done;
         audio.onerror = done;
@@ -74,6 +103,7 @@ class SoundModel {
       })
       .catch(() => {
         // Tyst: texten syns redan i appen.
+        if (mine === this.turn) this.next();
       });
   }
 }
